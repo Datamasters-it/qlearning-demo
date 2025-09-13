@@ -97,7 +97,7 @@ function draw() {
 
     // Disegna l'agente
     drawAgent();
-    
+
     // Disegna messaggio di pausa se necessario
     if (isPaused) {
         drawPauseMessage();
@@ -208,13 +208,13 @@ function drawPauseMessage() {
     fill(0, 200, 0, 200); // Verde semi-trasparente
     noStroke();
     rect(0, 0, canvasWidth, canvasHeight);
-    
+
     // Testo di successo
     fill(255);
     textAlign(CENTER, CENTER);
     textSize(32);
     text('🎯 OBIETTIVO RAGGIUNTO!', canvasWidth / 2, canvasHeight / 2 - 30);
-    
+
     // Countdown
     let remainingTime = Math.ceil((pauseDuration - (millis() - pauseStartTime)) / 1000);
     textSize(20);
@@ -271,7 +271,7 @@ function getReward(x, y) {
         return -10;
     }
 
-    // Piccola penalità per ogni passo (incoraggia soluzioni più rapide)
+    // Piccola penalità per ogni passo 
     return -1;
 }
 
