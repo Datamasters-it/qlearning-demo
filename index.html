@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Q-Learning con p5.js</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.7.0/p5.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f0f0f0;
+        }
+
+        .container {
+            text-align: center;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            align-items: center;
+        }
+
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+
+        .train-btn {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .train-btn:hover {
+            background-color: #45a049;
+        }
+
+        .inference-btn {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        .inference-btn:hover {
+            background-color: #1976D2;
+        }
+
+        .reset-btn {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .reset-btn:hover {
+            background-color: #d32f2f;
+        }
+
+        .stats {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .stats h3 {
+            margin-top: 0;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+
+        #canvas-container {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>Q-Learning: Agente che impara a raggiungere l'obiettivo</h1>
+
+        <div class="controls">
+            <button id="trainBtn" class="train-btn">Inizia Training</button>
+            <button id="inferenceBtn" class="inference-btn" disabled>Mostra Inferenza</button>
+            <button id="resetBtn" class="reset-btn">Reset</button>
+        </div>
+
+        <div class="stats">
+            <h3>Statistiche</h3>
+            <div class="stat-row">
+                <span>Episodio corrente:</span>
+                <span id="episode">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Punteggio medio:</span>
+                <span id="avgScore">0</span>
+            </div>
+            <div class="stat-row">
+                <span>Tasso di successo:</span>
+                <span id="successRate">0%</span>
+            </div>
+            <div class="stat-row">
+                <span>Epsilon (esplorazione):</span>
+                <span id="epsilon">1.0</span>
+            </div>
+            <div class="stat-row">
+                <span>Modalità:</span>
+                <span id="mode">Pronto</span>
+            </div>
+        </div>
+
+        <div id="canvas-container"></div>
+
+        <div class="instructions">
+            <h3>Istruzioni</h3>
+            <p>🔴 Agente (cerchio rosso) - Deve imparare a raggiungere l'obiettivo</p>
+            <p>🟢 Obiettivo (cerchio verde) - Da raggiungere per ottenere la ricompensa</p>
+            <p>⚫ Ostacoli (cerchi neri) - Da evitare (penalità)</p>
+            <p><strong>Training:</strong> L'agente esplora e impara usando Q-learning</p>
+            <p><strong>Inferenza:</strong> L'agente usa la conoscenza appresa per raggiungere l'obiettivo</p>
+        </div>
+    </div>
+
+    <script src="sketch.js"></script>
+</body>
+
+</html>
