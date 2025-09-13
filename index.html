@@ -64,6 +64,24 @@
             background-color: #d32f2f;
         }
 
+        .save-btn {
+            background-color: #FF9800;
+            color: white;
+        }
+
+        .save-btn:hover {
+            background-color: #F57C00;
+        }
+
+        .load-btn {
+            background-color: #9C27B0;
+            color: white;
+        }
+
+        .load-btn:hover {
+            background-color: #7B1FA2;
+        }
+
         .stats {
             background: white;
             padding: 15px;
@@ -100,6 +118,11 @@
             <button id="resetBtn" class="reset-btn">Reset</button>
         </div>
 
+        <div class="controls">
+            <button id="saveBtn" class="save-btn">💾 Salva Q-Table</button>
+            <button id="loadBtn" class="load-btn">📂 Carica Q-Table</button>
+        </div>
+
         <div class="stats">
             <h3>Statistiche</h3>
             <div class="stat-row">
@@ -122,6 +145,10 @@
                 <span>Modalità:</span>
                 <span id="mode">Pronto</span>
             </div>
+            <div class="stat-row">
+                <span>Q-Table:</span>
+                <span id="qTableStatus">Non caricata</span>
+            </div>
         </div>
 
         <div id="canvas-container"></div>
@@ -131,8 +158,11 @@
             <p>🔴 Agente (cerchio rosso) - Deve imparare a raggiungere l'obiettivo</p>
             <p>🟢 Obiettivo (cerchio verde) - Da raggiungere per ottenere la ricompensa</p>
             <p>⚫ Ostacoli (cerchi neri) - Da evitare (penalità)</p>
+            <p>🟥 Traccia rossa - Percorso durante il training (più scuro = più visitato)</p>
+            <p>🟦 Traccia blu - Percorso durante l'inferenza</p>
             <p><strong>Training:</strong> L'agente esplora e impara usando Q-learning</p>
             <p><strong>Inferenza:</strong> L'agente usa la conoscenza appresa per raggiungere l'obiettivo</p>
+            <p><strong>Salvataggio:</strong> Salva la Q-table addestrata nel browser e scarica file</p>
         </div>
     </div>
 

@@ -39,8 +39,15 @@ let maxSteps = 100;
 let scores = [];
 let successes = 0;
 
+// Variabili per il percorso dell'agente
+let pathTrail = {}; // Mappa delle celle visitate con intensità
+let maxTrailIntensity = 10; // Massima intensità per cella
+
 // Variabili per l'interfaccia
-let trainBtn, inferenceBtn, resetBtn;
+let trainBtn, inferenceBtn, resetBtn, saveBtn, loadBtn;
+
+// Variabile per tracciare se la Q-table è stata caricata
+let qTableLoaded = false;
 
 function setup() {
     let canvas = createCanvas(canvasWidth, canvasHeight);
@@ -48,15 +55,22 @@ function setup() {
 
     // Inizializza Q-table
     initializeQTable();
+    
+    // Prova a caricare Q-table salvata all'avvio
+    loadQTableFromStorage();
 
     // Configurazione pulsanti
     trainBtn = select('#trainBtn');
     inferenceBtn = select('#inferenceBtn');
     resetBtn = select('#resetBtn');
+    saveBtn = select('#saveBtn');
+    loadBtn = select('#loadBtn');
 
     trainBtn.mousePressed(startTraining);
     inferenceBtn.mousePressed(startInference);
     resetBtn.mousePressed(resetEnvironment);
+    saveBtn.mousePressed(saveQTable);
+    loadBtn.mousePressed(loadQTable);
 
     updateStats();
 }
@@ -66,6 +80,9 @@ function draw() {
 
     // Disegna la griglia
     drawGrid();
+    
+    // Disegna il percorso dell'agente
+    drawPathTrail();
 
     // Disegna ostacoli
     drawObstacles();
@@ -135,6 +152,45 @@ function drawObstacles() {
     }
 }
 
+function drawPathTrail() {
+    // Disegna il percorso con opacità basata sull'intensità
+    for (let posKey in pathTrail) {
+        let [x, y] = posKey.split(',').map(Number);
+        let intensity = pathTrail[posKey];
+        
+        // Calcola l'opacità basata sull'intensità (0-255)
+        let opacity = map(intensity, 1, maxTrailIntensity, 30, 150);
+        
+        // Colore diverso per training e inferenza
+        if (isTraining) {
+            fill(255, 100, 100, opacity); // Rosso trasparente per training
+        } else if (isInference) {
+            fill(100, 100, 255, opacity); // Blu trasparente per inferenza
+        } else {
+            fill(150, 150, 150, opacity); // Grigio per altri stati
+        }
+        
+        noStroke();
+        rect(x * cellSize + 2, y * cellSize + 2, cellSize - 4, cellSize - 4, 3);
+    }
+}
+
+function addToPathTrail(x, y) {
+    let posKey = `${x},${y}`;
+    
+    if (pathTrail[posKey]) {
+        // Incrementa l'intensità se già visitato (max = maxTrailIntensity)
+        pathTrail[posKey] = Math.min(pathTrail[posKey] + 1, maxTrailIntensity);
+    } else {
+        // Nuova posizione visitata
+        pathTrail[posKey] = 1;
+    }
+}
+
+function clearPathTrail() {
+    pathTrail = {};
+}
+
 function initializeQTable() {
     qTable = {};
 
@@ -202,6 +258,14 @@ function chooseAction(state) {
 }
 
 function startTraining() {
+    // Se c'è una Q-table caricata, chiedi conferma
+    if (qTableLoaded && confirm('Hai una Q-table già addestrata. Vuoi sovrascriverla con un nuovo training?')) {
+        qTableLoaded = false;
+        initializeQTable();
+    } else if (qTableLoaded) {
+        return; // Annulla il training
+    }
+    
     isTraining = true;
     isInference = false;
     episodeCount = 0;
@@ -239,6 +303,7 @@ function resetEnvironment() {
     scores = [];
     successes = 0;
     epsilon = 1.0;
+    qTableLoaded = false;
 
     initializeQTable();
     resetAgent();
@@ -248,6 +313,9 @@ function resetEnvironment() {
     inferenceBtn.html('Mostra Inferenza');
     inferenceBtn.attribute('disabled', true);
 
+    // Rimuove i dati salvati nel localStorage
+    localStorage.removeItem('qTableData');
+
     updateStats();
 }
 
@@ -255,6 +323,8 @@ function resetAgent() {
     agentPos.x = 0;
     agentPos.y = 0;
     stepCount = 0;
+    clearPathTrail(); // Pulisce il percorso ad ogni nuovo episodio
+    addToPathTrail(agentPos.x, agentPos.y); // Segna la posizione iniziale
 }
 
 function trainingStep() {
@@ -279,6 +349,9 @@ function trainingStep() {
         agentPos.x = newX;
         agentPos.y = newY;
     }
+    
+    // Aggiungi la posizione corrente al percorso
+    addToPathTrail(agentPos.x, agentPos.y);
 
     let newState = getStateString(agentPos.x, agentPos.y);
 
@@ -325,6 +398,9 @@ function inferenceStep() {
         agentPos.x = newX;
         agentPos.y = newY;
     }
+    
+    // Aggiungi la posizione corrente al percorso
+    addToPathTrail(agentPos.x, agentPos.y);
 
     stepCount++;
 
@@ -353,4 +429,106 @@ function updateStats() {
     if (isTraining) mode = 'Training';
     else if (isInference) mode = 'Inferenza';
     select('#mode').html(mode);
+    
+    // Aggiorna stato Q-table
+    let qTableStatus = qTableLoaded ? 'Caricata' : 'Non caricata';
+    select('#qTableStatus').html(qTableStatus);
+}
+
+// Funzioni per salvare e caricare la Q-table
+function saveQTable() {
+    if (!qTable || Object.keys(qTable).length === 0) {
+        alert('Nessuna Q-table da salvare! Esegui prima il training.');
+        return;
+    }
+    
+    let qTableData = {
+        qTable: qTable,
+        episodeCount: episodeCount,
+        successes: successes,
+        scores: scores,
+        timestamp: new Date().toISOString()
+    };
+    
+    // Salva nel localStorage
+    localStorage.setItem('qTableData', JSON.stringify(qTableData));
+    
+    // Scarica anche come file JSON
+    let dataStr = JSON.stringify(qTableData, null, 2);
+    let dataBlob = new Blob([dataStr], {type:'application/json'});
+    let url = URL.createObjectURL(dataBlob);
+    
+    let link = document.createElement('a');
+    link.href = url;
+    link.download = `q-table-${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    alert('Q-table salvata con successo! File scaricato e salvato nel browser.');
+}
+
+function loadQTable() {
+    // Crea un input file nascosto
+    let input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    
+    input.onchange = function(event) {
+        let file = event.target.files[0];
+        if (!file) return;
+        
+        let reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                let qTableData = JSON.parse(e.target.result);
+                
+                if (qTableData.qTable) {
+                    qTable = qTableData.qTable;
+                    episodeCount = qTableData.episodeCount || 0;
+                    successes = qTableData.successes || 0;
+                    scores = qTableData.scores || [];
+                    qTableLoaded = true;
+                    
+                    // Abilita il pulsante inferenza se la Q-table è caricata
+                    inferenceBtn.removeAttribute('disabled');
+                    
+                    alert(`Q-table caricata con successo!\nEpisodi: ${episodeCount}\nSuccessi: ${successes}\nData: ${qTableData.timestamp || 'Sconosciuta'}`);
+                    updateStats();
+                } else {
+                    alert('File non valido! Il file deve contenere una Q-table.');
+                }
+            } catch (error) {
+                alert('Errore nel caricamento del file: ' + error.message);
+            }
+        };
+        reader.readAsText(file);
+    };
+    
+    input.click();
+}
+
+function loadQTableFromStorage() {
+    try {
+        let savedData = localStorage.getItem('qTableData');
+        if (savedData) {
+            let qTableData = JSON.parse(savedData);
+            
+            if (qTableData.qTable) {
+                qTable = qTableData.qTable;
+                episodeCount = qTableData.episodeCount || 0;
+                successes = qTableData.successes || 0;
+                scores = qTableData.scores || [];
+                qTableLoaded = true;
+                
+                // Abilita il pulsante inferenza se la Q-table è caricata
+                inferenceBtn.removeAttribute('disabled');
+                
+                console.log(`Q-table caricata automaticamente dal browser! Episodi: ${episodeCount}, Successi: ${successes}`);
+            }
+        }
+    } catch (error) {
+        console.log('Nessuna Q-table salvata trovata nel browser.');
+    }
 }
